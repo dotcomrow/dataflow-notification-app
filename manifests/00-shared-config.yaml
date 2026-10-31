@@ -143,6 +143,13 @@ spec:
                   "$@"
               }
 
+              kafka_configs() {
+                timeout "${KAFKA_CLI_TIMEOUT}" /opt/kafka/bin/kafka-configs.sh \
+                  --bootstrap-server "${KAFKA_BOOTSTRAP_SERVERS}" \
+                  --command-config "${CLIENT_CFG}" \
+                  "$@"
+              }
+
               kafka_acls() {
                 timeout "${KAFKA_CLI_TIMEOUT}" /opt/kafka/bin/kafka-acls.sh \
                   --bootstrap-server "${KAFKA_ACL_BOOTSTRAP_SERVERS}" \
@@ -163,11 +170,16 @@ spec:
                   --create \
                   --topic "${topic}" \
                   --partitions 3 \
-                  --replication-factor 3
+                  --replication-factor 3 \
+                  --config min.insync.replicas=2
               }
 
               ensure_topic "${PLATFORM_NOTIFICATION_REQUEST_TOPIC}"
               ensure_topic "${PLATFORM_NOTIFICATION_DLQ_TOPIC}"
+              for topic in "${PLATFORM_NOTIFICATION_REQUEST_TOPIC}" "${PLATFORM_NOTIFICATION_DLQ_TOPIC}"; do
+                kafka_configs --alter --entity-type topics --entity-name "${topic}" \
+                  --add-config min.insync.replicas=2
+              done
 
               add_acl() {
                 local principal="$1"
