@@ -11,11 +11,12 @@ Flow ownership:
 5. Call `platform-notification-executor` for each concrete delivery attempt.
 6. Record delivery attempts through `platform-notification-service`.
 7. Mark the request as `sent`, `partially_sent`, or `failed`.
-8. Route orchestration failures to `platform.notifications.requested.dlq.v1`.
+8. Publish email results to the CRM history topic independently of the Directus delivery audit.
+9. Route orchestration failures to `platform.notifications.requested.dlq.v1`.
 
 The complete production flow is stored in Git as a NiFi Registry snapshot.
 Argo bootstraps that exact snapshot into NiFi Registry and a `NifiDataflow`
-resource pins version `1` with `syncMode: always`. NiFiKop continuously restores
+resource pins version `2` with `syncMode: always`. NiFiKop continuously restores
 the Git-managed version if the live process group drifts.
 
 The NiFi GUI is intentionally read-only for the human OIDC group. Flow changes
@@ -36,13 +37,15 @@ Default topics:
 
 - request topic: `platform.notifications.requested.v1`
 - DLQ topic: `platform.notifications.requested.dlq.v1`
+- email history result topic: `platform.notifications.email-results.v1`
 
 Kafka access:
 
 - `platform-notification-kafka-topics` creates the request and DLQ topics and
   grants the NiFi Kafka principal read/write/describe/create access to the
   `platform.notifications.` topic prefix, read/describe access to the consumer
-  group, and cluster describe access.
+  group, and cluster describe access. The CRM worker can read the exact email
+  history topic in its dedicated group.
 
 Execution boundary:
 
