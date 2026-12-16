@@ -16,7 +16,7 @@ Flow ownership:
 
 The complete production flow is stored in Git as a NiFi Registry snapshot.
 Argo bootstraps that exact snapshot into NiFi Registry and a `NifiDataflow`
-resource pins version `2` with `syncMode: always`. NiFiKop continuously restores
+resource pins version `3` with `syncMode: always`. NiFiKop continuously restores
 the Git-managed version if the live process group drifts.
 
 The NiFi GUI is intentionally read-only for the human OIDC group. Flow changes
@@ -55,3 +55,11 @@ Execution boundary:
 - Rules/template lookup should be implemented as explicit processors or service
   calls inside this flow.
 - `platform-notification-executor` owns provider-specific delivery behavior.
+
+Validate the email archive template with the NiFi expression engine from the
+runtime. Pass a Java classpath containing the NiFi API, expression-language
+library, and its runtime dependencies.
+
+```sh
+python3 tests/verify_email_history.py "$NIFI_EXPRESSION_CLASSPATH"
+```
