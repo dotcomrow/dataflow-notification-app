@@ -14,6 +14,9 @@ data:
   request_topic: "platform.notifications.requested.v1"
   dlq_topic: "platform.notifications.requested.dlq.v1"
   consumer_group: "nifi-platform-notifications-requested-v1"
+  email_history_topic: "platform.notifications.email-results.v1"
+  email_history_consumer: "suncoast-crm-api"
+  email_history_consumer_group: "suncoast-crm-email-history-v1"
   email_validation_event_topic: "crm.email-validation.events.v1"
   email_validation_consumer_group: "platform-notification-email-validation-v1"
   platform_notification_service_url: "http://platform-notification-service.directus.svc.cluster.local:8080"
@@ -114,6 +117,21 @@ spec:
                 configMapKeyRef:
                   name: platform-notification-flow-config
                   key: consumer_group
+            - name: CRM_EMAIL_HISTORY_TOPIC
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-notification-flow-config
+                  key: email_history_topic
+            - name: CRM_EMAIL_HISTORY_CONSUMER
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-notification-flow-config
+                  key: email_history_consumer
+            - name: CRM_EMAIL_HISTORY_GROUP
+              valueFrom:
+                configMapKeyRef:
+                  name: platform-notification-flow-config
+                  key: email_history_consumer_group
             - name: CRM_EMAIL_VALIDATION_EVENT_TOPIC
               valueFrom:
                 configMapKeyRef:
@@ -176,6 +194,9 @@ spec:
 
               ensure_topic "${PLATFORM_NOTIFICATION_REQUEST_TOPIC}"
               ensure_topic "${PLATFORM_NOTIFICATION_DLQ_TOPIC}"
+              ensure_topic "${CRM_EMAIL_HISTORY_TOPIC}"
+              kafka_configs --alter --entity-type topics --entity-name "${CRM_EMAIL_HISTORY_TOPIC}" \
+                --add-config "min.insync.replicas=2,retention.ms=604800000,segment.ms=3600000"
               for topic in "${PLATFORM_NOTIFICATION_REQUEST_TOPIC}" "${PLATFORM_NOTIFICATION_DLQ_TOPIC}"; do
                 kafka_configs --alter --entity-type topics --entity-name "${topic}" \
                   --add-config min.insync.replicas=2
@@ -231,6 +252,19 @@ spec:
               add_acl "${KAFKA_NIFI_USERNAME}" \
                 --cluster \
                 --operation Describe
+
+              add_acl "${CRM_EMAIL_HISTORY_CONSUMER}" \
+                --topic "${CRM_EMAIL_HISTORY_TOPIC}" \
+                --operation Read \
+                --operation Describe
+              add_acl "${CRM_EMAIL_HISTORY_CONSUMER}" \
+                --group "${CRM_EMAIL_HISTORY_GROUP}" \
+                --operation Read \
+                --operation Describe
+              require_acl "${CRM_EMAIL_HISTORY_CONSUMER}" READ --group "${CRM_EMAIL_HISTORY_GROUP}"
+              require_acl "${CRM_EMAIL_HISTORY_CONSUMER}" DESCRIBE --group "${CRM_EMAIL_HISTORY_GROUP}"
+              require_acl "${CRM_EMAIL_HISTORY_CONSUMER}" READ --topic "${CRM_EMAIL_HISTORY_TOPIC}"
+              require_acl "${CRM_EMAIL_HISTORY_CONSUMER}" DESCRIBE --topic "${CRM_EMAIL_HISTORY_TOPIC}"
 
               require_acl "${KAFKA_NIFI_USERNAME}" READ \
                 --topic "platform.notifications." \
