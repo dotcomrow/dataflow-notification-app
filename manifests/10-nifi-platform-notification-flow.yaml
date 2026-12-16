@@ -148,7 +148,7 @@ spec:
                 exit 1
               fi
 
-              for version in 1 2; do
+              for version in 1 2 3; do
                 version_url="${flow_url}/versions/${version}"
                 code="$(check_http GET "${version_url}")"
                 case "${code}" in
@@ -165,7 +165,7 @@ spec:
                 test "$(check_http GET "${version_url}")" = 200
               done
 
-              echo "Git-managed notification flow version 2 is ready."
+              echo "Git-managed notification flow version 3 is ready."
           volumeMounts:
             - name: flow-snapshot
               mountPath: /snapshot
@@ -178,6 +178,8 @@ spec:
                   name: platform-notification-flow-snapshot
               - configMap:
                   name: platform-notification-flow-snapshot-v2
+              - configMap:
+                  name: platform-notification-flow-snapshot-v3
 ---
 apiVersion: nifi.konpyutaika.com/v1
 kind: NifiDataflow
@@ -190,7 +192,7 @@ spec:
   displayName: "platform-notifications"
   bucketId: "<path:secret/data/k8s-kafka-nifi-registry-bucket-id#value>"
   flowId: "9e6c0f08-967d-4f31-8355-6ec6e5fd8c7b"
-  flowVersion: 2
+  flowVersion: 3
   flowPosition:
     posX: 1200
     posY: 1
